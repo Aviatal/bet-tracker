@@ -12,35 +12,54 @@ class StatsRepository
             $wonPlayedCount = Slip::where('status', 'won')->where('played', true)->count();
             $totalPlayedCount = Slip::where('status', '!=', 'pending')->where('played', true)->count();
 
-            $accuracy = $totalPlayedCount > 0 ? \Number::percentage( ($wonPlayedCount / $totalPlayedCount) * 100) : 0;
+            $accuracy = $totalPlayedCount > 0 ? \Number::percentage(($wonPlayedCount / $totalPlayedCount) * 100) : 0;
+
             $totalWonCount = Slip::where('status', 'won')->count();
             $totalSlipCount = Slip::where('status', '!=', 'pending')->count();
 
-            $totalAccuracy = $totalWonCount > 0 ? \Number::percentage(($totalWonCount / $totalSlipCount) * 100) : 0;
+            $totalAccuracy = $totalSlipCount > 0 ? \Number::percentage(($totalWonCount / $totalSlipCount) * 100) : 0;
 
             $profitData = Slip::query()
-                ->where('status', 'won')
                 ->where('played', true)
-                ->selectRaw('ROUND(SUM((stake * odds) - stake)::numeric, 2) as profit')
+                ->where('status', '!=', 'pending')
+                ->selectRaw("
+                    ROUND(SUM(
+                        CASE
+                            WHEN status = 'won' THEN (stake * odds) - stake
+                            WHEN status = 'lost' THEN -stake
+                            ELSE 0
+                        END
+                    )::numeric, 2) as profit
+                ")
                 ->first();
 
             $totalProfitData = Slip::query()
-                ->where('status', 'won')
-                ->selectRaw('ROUND(SUM((stake * odds) - stake)::numeric, 2) as profit')
+                ->where('status', '!=', 'pending')
+                ->selectRaw("
+                    ROUND(SUM(
+                        CASE
+                            WHEN status = 'won' THEN (stake * odds) - stake
+                            WHEN status = 'lost' THEN -stake
+                            ELSE 0
+                        END
+                    )::numeric, 2) as profit
+                ")
                 ->first();
 
             $profit = $profitData->profit ?? 0;
             $totalProfit = $totalProfitData->profit ?? 0;
+
             return [
                 'profit' => $profit,
                 'total_profit' => $totalProfit,
                 'accuracy' => $accuracy,
                 'total_accuracy' => $totalAccuracy,
-                'expert_pay' => $profit ? round($profit * 0.15, 2) : 0
+                'expert_pay' => $profit ? round($profit * 0.15, 2) : 0,
             ];
         } catch (\Throwable $exception) {
             \Log::error('Error while getting stats:');
             \Log::error($exception);
+
             return [];
         }
     }
