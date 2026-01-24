@@ -24,7 +24,7 @@ const form = useForm({
         },
     ],
     odds: null,
-    stake: null,
+    stake: 100,
 });
 
 const competitors = ref<Competitor[]>([]);
