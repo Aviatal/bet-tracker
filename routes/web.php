@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
-});
+})->name('home');
 
 Route::group(['middleware' => ['auth', 'verified']], function () {
     Route::get('dashboard', [\App\Http\Controllers\SlipsController::class, 'index'])->name('dashboard');
