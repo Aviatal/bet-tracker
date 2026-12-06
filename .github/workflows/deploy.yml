@@ -1,0 +1,56 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Nigdy dwa wdrożenia naraz; nowy push czeka, aż skończy się poprzedni.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          # Sekrety wklejane w przeglądarce mogą mieć końce linii CRLF, które psują klucz.
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          # Diagnostyka bez ujawniania sekretów: odcisk klucza i liczba wpisów known_hosts.
+          ssh-keygen -lf ~/.ssh/deploy_key || { echo "::error::DEPLOY_SSH_KEY nie jest poprawnym kluczem prywatnym"; exit 1; }
+          echo "known_hosts: $(grep -c ssh-ed25519 ~/.ssh/known_hosts) wpis(y) ed25519"
+
+      # Klucz na serwerze ma wymuszone polecenie (command=...), więc to połączenie
+      # może wyłącznie uruchomić ~/deploy-bettracker.sh i nic więcej.
+      - name: Run deploy script
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          DEPLOY_HOST="$(printf '%s' "$DEPLOY_HOST" | tr -d '[:space:]')"
+          DEPLOY_USER="$(printf '%s' "$DEPLOY_USER" | tr -d '[:space:]')"
+          ssh -i ~/.ssh/deploy_key \
+              -o BatchMode=yes \
+              -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 \
+              "$DEPLOY_USER@$DEPLOY_HOST"
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
