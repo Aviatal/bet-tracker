@@ -6,6 +6,10 @@ Route::get('/', function () {
     return redirect()->route('dashboard');
 })->name('home');
 
+Route::post('demo-login', \App\Http\Controllers\DemoLoginController::class)
+    ->middleware(['guest', 'throttle:20,1'])
+    ->name('demoLogin');
+
 Route::group(['middleware' => ['auth', 'verified']], function () {
     Route::get('dashboard', [\App\Http\Controllers\SlipsController::class, 'index'])->name('dashboard');
     Route::get('createSlip', [\App\Http\Controllers\SlipsController::class, 'createSlip'])->name('createSlip');

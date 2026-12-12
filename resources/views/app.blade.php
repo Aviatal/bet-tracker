@@ -44,5 +44,13 @@
     </head>
     <body class="font-sans antialiased">
         @inertia
+
+        @if (config('demo.enabled'))
+            <div class="pointer-events-none fixed inset-x-0 bottom-2 z-50 flex justify-center px-2">
+                <p class="rounded-full bg-amber-400 px-4 py-1 text-center text-xs font-semibold text-black shadow-lg">
+                    Wersja demo: fikcyjne dane, reset co noc, odczyt zrzutu przez AI zwraca przykładowy wynik.
+                </p>
+            </div>
+        @endif
     </body>
 </html>

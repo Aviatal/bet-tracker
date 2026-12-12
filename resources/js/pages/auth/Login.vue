@@ -7,14 +7,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthBase from '@/layouts/AuthLayout.vue';
+import { demoLogin } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, usePage } from '@inertiajs/vue3';
 
 defineProps<{
     status?: string;
     canResetPassword: boolean;
 }>();
+
+const demoMode = usePage().props.demoMode;
 </script>
 
 <template>
@@ -30,6 +33,21 @@ defineProps<{
         >
             {{ status }}
         </div>
+
+        <Form
+            v-if="demoMode"
+            v-bind="demoLogin.form()"
+            v-slot="{ processing }"
+            class="mb-6 flex flex-col gap-2 text-center"
+        >
+            <Button type="submit" class="w-full" :disabled="processing">
+                <Spinner v-if="processing" />
+                Wypróbuj demo
+            </Button>
+            <p class="text-sm text-muted-foreground">
+                Bez rejestracji, na fikcyjnych danych.
+            </p>
+        </Form>
 
         <Form
             v-bind="store.form()"

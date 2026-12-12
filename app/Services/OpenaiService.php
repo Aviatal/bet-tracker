@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Log;
 
 class OpenaiService
 {
-    protected string $apiKey;
+    protected ?string $apiKey;
 
     public function __construct()
     {
@@ -16,6 +16,11 @@ class OpenaiService
 
     public function parseScreenshot($imagePath)
     {
+        // Demo nie wywołuje płatnego API i nie wysyła nigdzie plików odwiedzających.
+        if (config('demo.enabled')) {
+            return $this->demoResult();
+        }
+
         $imageData = base64_encode(file_get_contents($imagePath));
         $mimeType = $imagePath->getMimeType();
 
@@ -67,5 +72,29 @@ class OpenaiService
             Log::error('OCR Service Exception: ' . $e->getMessage());
             return null;
         }
+    }
+
+    private function demoResult(): array
+    {
+        return [
+            'odds' => 3.42,
+            'stake' => 50,
+            'bets' => [
+                [
+                    'home' => 'Orły Nadrzecze',
+                    'away' => 'Sokół Dolinowo',
+                    'discipline' => 'Piłka nożna',
+                    'event_type' => 'Wynik meczu',
+                    'selection' => 'Gospodarz',
+                ],
+                [
+                    'home' => 'Rysie Jeziorany',
+                    'away' => 'Kometa Brzozów',
+                    'discipline' => 'Koszykówka',
+                    'event_type' => 'Liczba punktów lub goli',
+                    'selection' => 'Powyżej',
+                ],
+            ],
+        ];
     }
 }

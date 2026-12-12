@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Competitor;
+use App\Models\Discipline;
 use App\Models\EventType;
 use App\Models\Selection;
 use App\Models\Slip;
@@ -65,6 +66,10 @@ readonly class SlipsService
 
     private function sendSlipToEmail(Slip $slip): void
     {
+        if (config('demo.enabled')) {
+            return;
+        }
+
         Mail::to(User::all())->send(new \App\Mail\SlipCreated($slip));
     }
 
@@ -86,6 +91,7 @@ readonly class SlipsService
     {
         $responseData = ['stake' => $slipData['stake'] ?? 0, 'odds' => $slipData['odds'] ?? 0];
         foreach ($slipData['bets']  ?? [] as &$bet) {
+            $eventType = null;
             if (isset($bet['home'])) {
                 $home = Competitor::query()->where('name', $bet['home'])->firstOrCreate(['name' => $bet['home']]);
                 $bet['home'] = $home;
@@ -95,7 +101,7 @@ readonly class SlipsService
                 $bet['away'] = $away;
             }
             if (isset($bet['discipline'])) {
-                $discipline = EventType::query()->where('name', $bet['discipline'])->firstOrCreate(['name' => $bet['discipline']]);
+                $discipline = Discipline::query()->where('name', $bet['discipline'])->firstOrCreate(['name' => $bet['discipline']]);
                 $bet['discipline'] = $discipline;
             }
             if (isset($bet['event_type'])) {
@@ -103,7 +109,11 @@ readonly class SlipsService
                 $bet['event_type'] = $eventType;
             }
             if (isset($bet['selection'])) {
-                $selection = Selection::query()->where('name', $bet['selection'])->firstOrCreate(['name' => $bet['selection']]);
+                // Wybór należy do rodzaju zakładu, inaczej formularz go nie podpowie.
+                $selection = Selection::query()->firstOrCreate([
+                    'name' => $bet['selection'],
+                    'event_type_id' => isset($eventType) ? $eventType->id : null,
+                ]);
                 $bet['selection'] = $selection;
             }
 

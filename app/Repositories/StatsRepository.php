@@ -23,31 +23,31 @@ class StatsRepository
                 ->where('played', true)
                 ->where('status', '!=', 'pending')
                 ->selectRaw("
-                    ROUND(SUM(
+                    SUM(
                         CASE
                             WHEN status = 'won' THEN (stake * odds) - stake
                             WHEN status = 'lost' THEN -stake
                             ELSE 0
                         END
-                    )::numeric, 2) as profit
+                    ) as profit
                 ")
                 ->first();
 
             $totalProfitData = Slip::query()
                 ->where('status', '!=', 'pending')
                 ->selectRaw("
-                    ROUND(SUM(
+                    SUM(
                         CASE
                             WHEN status = 'won' THEN (stake * odds) - stake
                             WHEN status = 'lost' THEN -stake
                             ELSE 0
                         END
-                    )::numeric, 2) as profit
+                    ) as profit
                 ")
                 ->first();
 
-            $profit = $profitData->profit ?? 0;
-            $totalProfit = $totalProfitData->profit ?? 0;
+            $profit = number_format((float) $profitData->profit, 2, '.', '');
+            $totalProfit = number_format((float) $totalProfitData->profit, 2, '.', '');
 
             return [
                 'profit' => $profit,
