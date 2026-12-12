@@ -74,15 +74,20 @@ onMounted(() => {
     if (props.source === 'api') {
         fetchItems();
     }
-
-    if (props.modelValue) {
-        selectedItems.value = props.multiple
-            ? Array.isArray(props.modelValue)
-                ? props.modelValue
-                : [props.modelValue]
-            : [props.modelValue];
-    }
 });
+
+// Wartość może się zmienić z zewnątrz (np. po odczycie zrzutu ekranu przez AI).
+watch(
+    () => props.modelValue,
+    (value) => {
+        if (!value) {
+            selectedItems.value = [];
+            return;
+        }
+        selectedItems.value = Array.isArray(value) ? value : [value];
+    },
+    { immediate: true },
+);
 
 watch(
     [() => props.fetchUrl, () => props.queryParamValue],
